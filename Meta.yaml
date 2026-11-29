@@ -1,18 +1,10 @@
-- domain_suffix:
-    match: metaaivm.com
-- domain_suffix:
-    match: muse.ai
-- domain_suffix:
-    match: metaaiusercontent.com
-- domain_suffix:
-    match: hatch.ecto1.ai
-- domain_suffix:
-    match: meta.ai
-- domain_suffix:
-    match: threads.net
-- domain_suffix:
-    match: ecto1.ai
-- domain_suffix:
-    match: ecto1usercontent.com
-- domain_suffix:
-    match: atmeta.com
+domain_suffix_set:
+- metaaivm.com
+- muse.ai
+- metaaiusercontent.com
+- hatch.ecto1.ai
+- meta.ai
+- threads.net
+- ecto1.ai
+- ecto1usercontent.com
+- atmeta.com
