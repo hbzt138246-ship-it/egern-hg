@@ -1,0 +1,12 @@
+- domain_suffix:
+    match: metaaivm.com
+- domain_suffix:
+    match: muse.ai
+- domain_suffix:
+    match: metaaiusercontent.com
+- domain_suffix:
+    match: hatch.ecto1.ai
+- domain_suffix:
+    match: meta.ai
+- domain_suffix:
+    match: threads.net
