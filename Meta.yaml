@@ -10,3 +10,9 @@
     match: meta.ai
 - domain_suffix:
     match: threads.net
+- domain_suffix:
+    match: ecto1.ai
+- domain_suffix:
+    match: ecto1usercontent.com
+- domain_suffix:
+    match: atmeta.com
