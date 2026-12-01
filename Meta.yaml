@@ -1,10 +1,24 @@
-domain_suffix_set:
-- metaaivm.com
-- muse.ai
-- metaaiusercontent.com
-- hatch.ecto1.ai
-- meta.ai
-- threads.net
-- ecto1.ai
-- ecto1usercontent.com
-- atmeta.com
+DOMAIN-SUFFIX,metaaivm.com
+DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,metaaiusercontent.com
+DOMAIN-SUFFIX,hatch.ecto1.ai
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,threads.net
+DOMAIN-SUFFIX,ecto1.ai
+DOMAIN-SUFFIX,ecto1usercontent.com
+DOMAIN-SUFFIX,atmeta.com
+DOMAIN-SUFFIX,accounts.meta.com
+DOMAIN-SUFFIX,accountscenter.meta.com
+DOMAIN-SUFFIX,account.meta.com
+DOMAIN-SUFFIX,ai.meta.com
+DOMAIN-SUFFIX,auth.meta.com
+DOMAIN-SUFFIX,developer.meta.com
+DOMAIN-SUFFIX,imagine.meta.com
+DOMAIN-SUFFIX,llama.com
+DOMAIN-SUFFIX,llama.meta.com
+DOMAIN-SUFFIX,meta-agents-apps.workers.dev
+DOMAIN-SUFFIX,meta.graph.meta.com
+DOMAIN-SUFFIX,meta-ohttp-config-prod.fastly-edge.com
+DOMAIN-SUFFIX,meta-ohttp-relay-prod.fastly-edge.com
+DOMAIN-SUFFIX,museai.com
+DOMAIN-KEYWORD,metaai
