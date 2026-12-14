@@ -344,33 +344,43 @@ function dayKey(d) {
 }
 
 // 今日已用：每天第一次刷新记下剩余量作为起点
-function todayUsed(ctx, key, traffic) {
+// 总量/基线变化（订阅重置、占位符改真实总量）时旧起点失效：
+// 旧剩余可能是 1 PB 占位符，新剩余 250 GB，相减会得出 1024 TB 的假今日用量，必须重置起点并清异常历史
+function todayUsed(ctx, key, traffic, sub) {
   if (!traffic || traffic.unlimited || !Number.isFinite(traffic.remaining)) return null;
+  const cap = Number.isFinite(traffic.total) && traffic.total > 0 ? traffic.total : Infinity;
+  const sig = [Math.round(cap === Infinity ? 0 : cap), sub?.planGB || '', sub?.usedBaselineGB || ''].join('|');
   const k = `${key}.day`;
   const today = dayKey(new Date());
   let snap = null;
   try { snap = ctx.storage?.getJSON(k); } catch {}
-  if (!snap || snap.date !== today || traffic.remaining > snap.start + 1048576) {
-    snap = { date: today, start: traffic.remaining };
+  const anomaly = snap && Number.isFinite(snap.start) && (snap.start - traffic.remaining > cap || snap.start > cap + 1048576);
+  if (!snap || snap.date !== today || snap.sig !== sig || anomaly || traffic.remaining > snap.start + 1048576) {
+    // 同日重置：起点 = 剩余 + 当前已用，今日用量从重置后已用起算，不清成 0 也不带旧累计
+    const start = snap && snap.date === today
+      ? Math.min(cap, traffic.remaining + Math.max(0, Number(traffic.used) || 0))
+      : traffic.remaining;
+    snap = { date: today, start, sig };
     try { ctx.storage?.setJSON(k, snap); } catch {}
   }
-  const used = Math.max(0, snap.start - traffic.remaining);
-  // 近 7 天每日用量历史
+  const used = Math.min(cap, Math.max(0, snap.start - traffic.remaining));
+  // 近 7 天每日用量历史：超过总量的旧异常值（如 1024 TB）直接丢弃
   const hk = `${key}.hist`;
   let hist = {};
   try { hist = ctx.storage?.getJSON(hk) || {}; } catch {}
   hist[today] = used;
   const keep = {};
-  for (let i = 0; i < 8; i++) { const d = dayKey(new Date(Date.now() - i * 86400000)); if (hist[d] != null) keep[d] = hist[d]; }
+  for (let i = 0; i < 8; i++) { const d = dayKey(new Date(Date.now() - i * 86400000)); if (hist[d] != null && hist[d] <= cap) keep[d] = hist[d]; }
   try { ctx.storage?.setJSON(hk, keep); } catch {}
   return used;
 }
 
-function readHist(ctx, key) {
+function readHist(ctx, key, traffic) {
+  const cap = traffic && Number.isFinite(traffic.total) && traffic.total > 0 ? traffic.total : Infinity;
   let hist = {};
   try { hist = ctx.storage?.getJSON(`${key}.hist`) || {}; } catch {}
   const arr = [];
-  for (let i = 6; i >= 0; i--) { const d = dayKey(new Date(Date.now() - i * 86400000)); arr.push(hist[d] == null ? null : hist[d]); }
+  for (let i = 6; i >= 0; i--) { const d = dayKey(new Date(Date.now() - i * 86400000)); arr.push(hist[d] == null || hist[d] > cap ? null : hist[d]); }
   return arr; // 旧 → 今天
 }
 
@@ -402,8 +412,8 @@ async function loadOne(ctx, sub) {
     if (fetched.traffic) {
       const result = { mode: 'live', traffic: applyPlanTotal(sub, fetched.traffic), nodeCount: fetched.nodeCount, updatedAt: Date.now() };
       ctx.storage?.setJSON(key, result);
-      const today = todayUsed(ctx, key, result.traffic);
-      return { ...sub, ...result, today, hist: readHist(ctx, key) };
+      const today = todayUsed(ctx, key, result.traffic, sub);
+      return { ...sub, ...result, today, hist: readHist(ctx, key, result.traffic) };
     }
     if (fetched.nodeCount > 0) {
       const result = { mode: 'nodesOnly', nodeCount: fetched.nodeCount, updatedAt: Date.now() };
@@ -415,8 +425,8 @@ async function loadOne(ctx, sub) {
     const msg = String(error?.message || error || '加载失败');
     const cached = ctx.storage?.getJSON(key);
     if (cached && (cached.traffic || cached.nodeCount)) {
-      const today = cached.traffic ? todayUsed(ctx, key, cached.traffic) : null;
-      return { ...sub, ...cached, mode: 'stale', error: msg, today, hist: readHist(ctx, key) };
+      const today = cached.traffic ? todayUsed(ctx, key, cached.traffic, sub) : null;
+      return { ...sub, ...cached, mode: 'stale', error: msg, today, hist: readHist(ctx, key, cached.traffic) };
     }
     return { ...sub, mode: 'error', error: msg };
   }
