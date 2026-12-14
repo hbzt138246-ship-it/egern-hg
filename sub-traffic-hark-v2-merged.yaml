@@ -15,7 +15,11 @@ env_schema:
     default_value: ''
   SUB1_TOTAL_GB:
     name: 订阅1 套餐总量 (GB)
-    description: 订阅只返回剩余流量时用来估算总量，留空默认 100
+    description: 填了就覆盖订阅头总量，订阅头是占位符时填真实总量；留空用订阅头总量
+    default_value: ''
+  SUB1_USED_BASELINE_GB:
+    name: 订阅1 已用基线 (GB)
+    description: 订阅重置后订阅头已用仍含旧累计时填旧累计，只算重置后已用；不用填 0 或留空
     default_value: ''
   SUB2_URL:
     name: 订阅2 链接
@@ -31,7 +35,11 @@ env_schema:
     default_value: ''
   SUB2_TOTAL_GB:
     name: 订阅2 套餐总量 (GB)
-    description: 订阅只返回剩余流量时用来估算总量，留空默认 100
+    description: 填了就覆盖订阅头总量，订阅头是占位符时填真实总量；留空用订阅头总量
+    default_value: ''
+  SUB2_USED_BASELINE_GB:
+    name: 订阅2 已用基线 (GB)
+    description: 订阅重置后订阅头已用仍含旧累计时填旧累计，只算重置后已用；不用填 0 或留空
     default_value: ''
   SUB3_URL:
     name: 订阅3 链接
@@ -47,7 +55,11 @@ env_schema:
     default_value: ''
   SUB3_TOTAL_GB:
     name: 订阅3 套餐总量 (GB)
-    description: 订阅只返回剩余流量时用来估算总量，留空默认 100
+    description: 填了就覆盖订阅头总量，订阅头是占位符时填真实总量；留空用订阅头总量
+    default_value: ''
+  SUB3_USED_BASELINE_GB:
+    name: 订阅3 已用基线 (GB)
+    description: 订阅重置后订阅头已用仍含旧累计时填旧累计，只算重置后已用；不用填 0 或留空
     default_value: ''
   SUB4_URL:
     name: 订阅4 链接
@@ -63,7 +75,11 @@ env_schema:
     default_value: ''
   SUB4_TOTAL_GB:
     name: 订阅4 套餐总量 (GB)
-    description: 订阅只返回剩余流量时用来估算总量，留空默认 100
+    description: 填了就覆盖订阅头总量，订阅头是占位符时填真实总量；留空用订阅头总量
+    default_value: ''
+  SUB4_USED_BASELINE_GB:
+    name: 订阅4 已用基线 (GB)
+    description: 订阅重置后订阅头已用仍含旧累计时填旧累计，只算重置后已用；不用填 0 或留空
     default_value: ''
   WIDGET_TITLE:
     name: 组件标题
