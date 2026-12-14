@@ -9,7 +9,7 @@
  *   - 「更新 MM-dd HH:mm」显示刷新时间
  *
  * Env：
- *   SUB1_URL / SUB1_NAME / SUB1_TOTAL_GB / SUB1_RESET_DAY … SUB4_*（推荐）
+ *   SUB1_URL / SUB1_NAME / SUB1_TOTAL_GB / SUB1_USED_BASELINE_GB / SUB1_RESET_DAY … SUB4_*（推荐）
  *   或兼容原版：SUBSCRIPTION_URL 用 | 分隔多个地址，SUBSCRIPTION_NAME、RESET_DAY、PLAN_TOTAL_GB 同样用 | 对应
  *   WIDGET_TITLE（多订阅时的标题）、REFRESH_HOURS、SUBSCRIPTION_USER_AGENT
  */
@@ -296,6 +296,7 @@ function readSubs(ctx) {
       url,
       name: String(env[`SUB${i}_NAME`] || '').trim() || `订阅 ${i}`,
       planGB: String(env[`SUB${i}_TOTAL_GB`] || '').trim(),
+      usedBaselineGB: String(env[`SUB${i}_USED_BASELINE_GB`] || '').trim(),
       resetDay: String(env[`SUB${i}_RESET_DAY`] || '').trim(),
     });
   }
@@ -317,9 +318,24 @@ function readSubs(ctx) {
 }
 
 function applyPlanTotal(sub, traffic) {
-  const planGB = sub.planGB ? Number(sub.planGB) : 100;
-  if (!traffic || Number.isFinite(traffic.total) || !Number.isFinite(planGB) || planGB <= 0) return traffic;
-  const total = planGB * (1024 ** 3);
+  if (!traffic) return traffic;
+  const baselineGB = sub.usedBaselineGB ? Number(sub.usedBaselineGB) : 0;
+  const baseline = Number.isFinite(baselineGB) && baselineGB > 0 ? baselineGB * (1024 ** 3) : 0;
+  const rawUsed = Number.isFinite(traffic.used) ? traffic.used : null;
+  // 订阅重置后，订阅头已用仍含重置前累计时，用基线扣除，只算重置后已用
+  const used = rawUsed == null ? null : Math.max(0, rawUsed - baseline);
+  const planGB = sub.planGB ? Number(sub.planGB) : null;
+  // 填了套餐总量就覆盖订阅头总量（老狗 1 PB 占位符靠这个改成真实总量）
+  if (Number.isFinite(planGB) && planGB > 0) {
+    const total = planGB * (1024 ** 3);
+    const finalUsed = used == null ? Math.max(0, total - traffic.remaining) : used;
+    return { ...traffic, total, used: finalUsed, remaining: Math.max(0, total - finalUsed), unlimited: false, partial: false, totalEstimated: true };
+  }
+  if (baseline > 0 && used != null && Number.isFinite(traffic.total)) {
+    return { ...traffic, used, remaining: Math.max(0, traffic.total - used) };
+  }
+  if (Number.isFinite(traffic.total)) return traffic;
+  const total = 100 * (1024 ** 3);
   return { ...traffic, total, used: Math.max(0, total - traffic.remaining), partial: false, totalEstimated: true };
 }
 
