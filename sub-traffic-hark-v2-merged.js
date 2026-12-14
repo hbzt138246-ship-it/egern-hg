@@ -355,12 +355,29 @@ function todayUsed(ctx, key, traffic, sub) {
   let snap = null;
   try { snap = ctx.storage?.getJSON(k); } catch {}
   const anomaly = snap && Number.isFinite(snap.start) && (snap.start - traffic.remaining > cap || snap.start > cap + 1048576);
-  if (!snap || snap.date !== today || snap.sig !== sig || anomaly || traffic.remaining > snap.start + 1048576) {
+  // 旧版 snap 没有 sig：只是格式升级，不能当成订阅变化重置所有订阅的今日起点
+  // （否则没变的订阅今日用量会被算成全部累计已用）。无异常就保留起点，只补 sig。
+  // 只有 sig 已存在且确实变化（该订阅总量/基线改了）才重置这一个订阅。
+  const sigChanged = snap && snap.sig != null && snap.sig !== sig;
+  // 上一版已把没变订阅的起点误重置成「剩余+累计已用」（今日=全部累计）的一次性修复：
+  // 无基线、今日恰好等于累计已用且占比不小，判定为误重置，起点改回当前剩余，今日从现在起算。
+  // 有基线的订阅（刚重置、已用从 0 起）今日等于已用是正确的，不动。
+  const usedNow = Math.max(0, Number(traffic.used) || 0);
+  const poisoned = snap && snap.date === today && snap.v !== 2 && !sub?.usedBaselineGB
+    && usedNow > 0 && cap !== Infinity && usedNow > cap * 0.05
+    && Math.abs((snap.start - traffic.remaining) - usedNow) <= Math.max(10485760, usedNow * 0.01);
+  if (!snap || snap.date !== today || sigChanged || anomaly || poisoned || traffic.remaining > snap.start + 1048576) {
     // 同日重置：起点 = 剩余 + 当前已用，今日用量从重置后已用起算，不清成 0 也不带旧累计
-    const start = snap && snap.date === today
-      ? Math.min(cap, traffic.remaining + Math.max(0, Number(traffic.used) || 0))
-      : traffic.remaining;
-    snap = { date: today, start, sig };
+    // 误重置修复例外：起点 = 当前剩余，今日从现在起算，不带累计已用
+    const start = poisoned
+      ? traffic.remaining
+      : snap && snap.date === today
+        ? Math.min(cap, traffic.remaining + usedNow)
+        : traffic.remaining;
+    snap = { date: today, start, sig, v: 2 };
+    try { ctx.storage?.setJSON(k, snap); } catch {}
+  } else if (snap.sig !== sig || snap.v !== 2) {
+    snap = { ...snap, sig, v: 2 };
     try { ctx.storage?.setJSON(k, snap); } catch {}
   }
   const used = Math.min(cap, Math.max(0, snap.start - traffic.remaining));
