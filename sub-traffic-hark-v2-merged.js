@@ -363,21 +363,35 @@ function todayUsed(ctx, key, traffic, sub) {
   // 无基线、今日恰好等于累计已用且占比不小，判定为误重置，起点改回当前剩余，今日从现在起算。
   // 有基线的订阅（刚重置、已用从 0 起）今日等于已用是正确的，不动。
   const usedNow = Math.max(0, Number(traffic.used) || 0);
-  const poisoned = snap && snap.date === today && snap.v !== 2 && !sub?.usedBaselineGB
+  const poisoned = snap && snap.date === today && snap.v !== 2 && snap.v !== 3 && !sub?.usedBaselineGB
     && usedNow > 0 && cap !== Infinity && usedNow > cap * 0.05
     && Math.abs((snap.start - traffic.remaining) - usedNow) <= Math.max(10485760, usedNow * 0.01);
-  if (!snap || snap.date !== today || sigChanged || anomaly || poisoned || traffic.remaining > snap.start + 1048576) {
+  // 2026-12-14 一次性校准：只有 Saao 今天重置、今天开始算；吹雪云和哆啦 A 梦没重置，
+  // 今日用量按误重置前截图恢复（吹雪云 1.9 GB、哆啦 A 梦 590 MB），之后在此基础上继续累加。
+  // 只在该日、该订阅名、snap 还不是 v3 时执行一次；Saao 不在表内，不受影响。
+  const CALIBRATION = {
+    '2026-12-14': {
+      '吹雪云': 1.9 * (1024 ** 3),
+      '哆啦 A 梦': 590 * (1024 ** 2),
+    },
+  };
+  const calib = CALIBRATION[today]?.[sub?.name];
+  const needCalib = calib != null && (!snap || snap.v !== 3);
+  if (needCalib || !snap || snap.date !== today || sigChanged || anomaly || poisoned || traffic.remaining > snap.start + 1048576) {
     // 同日重置：起点 = 剩余 + 当前已用，今日用量从重置后已用起算，不清成 0 也不带旧累计
+    // 校准例外：起点 = 当前剩余 + 截图今日用量，恢复误重置前的今日值
     // 误重置修复例外：起点 = 当前剩余，今日从现在起算，不带累计已用
-    const start = poisoned
-      ? traffic.remaining
-      : snap && snap.date === today
-        ? Math.min(cap, traffic.remaining + usedNow)
-        : traffic.remaining;
-    snap = { date: today, start, sig, v: 2 };
+    const start = needCalib
+      ? Math.min(cap, traffic.remaining + calib)
+      : poisoned
+        ? traffic.remaining
+        : snap && snap.date === today
+          ? Math.min(cap, traffic.remaining + usedNow)
+          : traffic.remaining;
+    snap = { date: today, start, sig, v: 3 };
     try { ctx.storage?.setJSON(k, snap); } catch {}
-  } else if (snap.sig !== sig || snap.v !== 2) {
-    snap = { ...snap, sig, v: 2 };
+  } else if (snap.sig !== sig || snap.v !== 3) {
+    snap = { ...snap, sig, v: 3 };
     try { ctx.storage?.setJSON(k, snap); } catch {}
   }
   const used = Math.min(cap, Math.max(0, snap.start - traffic.remaining));
